@@ -1,0 +1,206 @@
+using LogEvent;
+using System;
+using System.Data;
+using System.Data.SqlClient;
+
+namespace DAL
+{
+    public class clsBranchTransfersData
+    {
+        private static readonly string ConnectionString =
+            System.Configuration.ConfigurationManager.ConnectionStrings["connectionString"]?.ConnectionString
+            ?? throw new InvalidOperationException("Connection string 'connectionString' not found.");
+
+        public static DataTable GetAllBranchTransfers()
+        {
+            DataTable dtTransfers = new DataTable();
+
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_GetAllBranchTransfers", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+
+                try
+                {
+                    connection.Open();
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        if (reader.HasRows)
+                        {
+                            dtTransfers.Load(reader);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    clsLogEvent.LogError(ex, "Error in GetAllBranchTransfers while executing SP_GetAllBranchTransfers.");
+                }
+            }
+
+            return dtTransfers;
+        }
+
+        public static bool GetBranchTransferByID(int TransferID, ref int SourceBranchID, ref int TargetBranchID,
+            ref int RequestedByUserID, ref DateTime RequestDate, ref int? ApprovedByUserID,
+            ref DateTime? ApprovedDate, ref int? ExecutedByUserID, ref DateTime? ExecutedDate, ref byte Status)
+        {
+            bool isFound = false;
+
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_GetBranchTransferByID", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@TransferID", TransferID);
+
+                try
+                {
+                    connection.Open();
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            isFound = true;
+                            SourceBranchID = (int)reader["SourceBranchID"];
+                            TargetBranchID = (int)reader["TargetBranchID"];
+                            RequestedByUserID = (int)reader["RequestedByUserID"];
+                            RequestDate = (DateTime)reader["RequestDate"];
+                            ApprovedByUserID = reader["ApprovedByUserID"] != DBNull.Value ? (int?)reader["ApprovedByUserID"] : null;
+                            ApprovedDate = reader["ApprovedDate"] != DBNull.Value ? (DateTime?)reader["ApprovedDate"] : null;
+                            ExecutedByUserID = reader["ExecutedByUserID"] != DBNull.Value ? (int?)reader["ExecutedByUserID"] : null;
+                            ExecutedDate = reader["ExecutedDate"] != DBNull.Value ? (DateTime?)reader["ExecutedDate"] : null;
+                            Status = (byte)reader["Status"];
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    isFound = false;
+                    clsLogEvent.LogError(ex, $"Error in GetBranchTransferByID for TransferID = {TransferID}.");
+                }
+            }
+
+            return isFound;
+        }
+
+        // SP_AddBranchTransfer returns the new ID through an OUTPUT parameter (@NewTransferID).
+        // @Status is not passed, so it takes the SP default (1 = Pending).
+        public static int AddBranchTransfer(int SourceBranchID, int TargetBranchID, int RequestedByUserID)
+        {
+            int ID = -1;
+
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_AddBranchTransfer", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@SourceBranchID", SourceBranchID);
+                command.Parameters.AddWithValue("@TargetBranchID", TargetBranchID);
+                command.Parameters.AddWithValue("@RequestedByUserID", RequestedByUserID);
+
+                SqlParameter newIDParam = new SqlParameter("@NewTransferID", SqlDbType.Int);
+                newIDParam.Direction = ParameterDirection.Output;
+                command.Parameters.Add(newIDParam);
+
+                try
+                {
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                    if (newIDParam.Value != null && newIDParam.Value != DBNull.Value)
+                    {
+                        ID = Convert.ToInt32(newIDParam.Value);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    clsLogEvent.LogError(ex, $"Error in AddBranchTransfer from BranchID = {SourceBranchID} to BranchID = {TargetBranchID}.");
+                }
+            }
+
+            return ID;
+        }
+
+        // The next three SPs use SET NOCOUNT ON, so ExecuteNonQuery cannot be used to detect success.
+        // On any failure the SP rolls back and raises an error, which lands in the catch below.
+        public static bool UpdateBranchTransfer(int TransferID, int SourceBranchID, int TargetBranchID,
+            byte Status, int? UserID = null)
+        {
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_UpdateBranchTransfer", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@TransferID", TransferID);
+                command.Parameters.AddWithValue("@SourceBranchID", SourceBranchID);
+                command.Parameters.AddWithValue("@TargetBranchID", TargetBranchID);
+                command.Parameters.AddWithValue("@Status", Status);
+                command.Parameters.AddWithValue("@UserID", (object)UserID ?? DBNull.Value);
+
+                try
+                {
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+                catch (Exception ex)
+                {
+                    clsLogEvent.LogError(ex, $"Error in UpdateBranchTransfer for TransferID = {TransferID}.");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // @ApprovedStatus is not passed, so it takes the SP default (2 = Approved).
+        public static bool ApproveBranchTransfer(int TransferID, int ApprovedByUserID)
+        {
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_ApproveBranchTransfer", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@TransferID", TransferID);
+                command.Parameters.AddWithValue("@ApprovedByUserID", ApprovedByUserID);
+
+                try
+                {
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+                catch (Exception ex)
+                {
+                    clsLogEvent.LogError(ex, $"Error in ApproveBranchTransfer for TransferID = {TransferID}.");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Moves ONE product between two branches (SP_Transfer works one product per call).
+        public static bool TransferProduct(int FromBranchID, int ToBranchID, decimal Quantity,
+            int TransferID, int ProductID, int UserID)
+        {
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_Transfer", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@FromBranchID", FromBranchID);
+                command.Parameters.AddWithValue("@ToBranchID", ToBranchID);
+                command.Parameters.AddWithValue("@Quantity", Quantity);
+                command.Parameters.AddWithValue("@Transfer", TransferID);
+                command.Parameters.AddWithValue("@ProductID", ProductID);
+                command.Parameters.AddWithValue("@UserID", UserID);
+
+                try
+                {
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+                catch (Exception ex)
+                {
+                    clsLogEvent.LogError(ex, $"Error in TransferProduct for TransferID = {TransferID}, ProductID = {ProductID}.");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+}
