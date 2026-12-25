@@ -62,10 +62,11 @@ A centralized desktop enterprise system built with **C# (.NET Framework 4.8)**, 
 ​Update the SQL Server connection string in App.config (or the DAL configuration class) to match your local instance.
 4.   ​Build & Run:
 ​Open the .sln solution file in Visual Studio, restore NuGet packages (FontAwesome.Sharp, ReaLTaiizor), and press F5.
-​Screenshots & Demo
+
+​###Screenshots & Demo
 
 ​UI screenshots and a full system walkthrough demo will be added upon completing the Transfers and Reporting modules.
-​Author
+​###Author
 
 ​Amir Alomar — Informatics Engineering Student | .NET Backend Developer
 ​GitHub: @amiralomar10-hue
