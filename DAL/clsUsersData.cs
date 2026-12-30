@@ -85,7 +85,9 @@ namespace DAL
             ref string Email, ref string PasswordHash, ref int RoleID, ref int BranchID,
             ref bool IsActive, ref DateTime CreatedAt, ref bool MustChangePassword)
         {
-            bool isFound = false; using (SqlConnection connection = new SqlConnection(ConnectionString))
+            bool isFound = false;
+
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
             using (SqlCommand command = new SqlCommand("SP_GetUserByName", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
@@ -122,7 +124,7 @@ namespace DAL
         }
 
         public static int AddNewUser(string FirstName, string LastName, string Email, string PasswordHash,
-            int RoleID, int BranchID, DateTime CreatedAt, bool MustChangePassword)
+            int RoleID, int BranchID, DateTime CreatedAt, bool MustChangePassword, int ActorUserID = 0)
         {
             int ID = -1;
 
@@ -135,9 +137,12 @@ namespace DAL
                 command.Parameters.AddWithValue("@Email", Email);
                 command.Parameters.AddWithValue("@PasswordHash", PasswordHash);
                 command.Parameters.AddWithValue("@RoleID", RoleID);
-                command.Parameters.AddWithValue("@BranchID", BranchID);
+                command.Parameters.Add("@BranchID", SqlDbType.Int).Value =
+                    BranchID > 0 ? (object)BranchID : DBNull.Value;
                 command.Parameters.AddWithValue("@CreatedAt", CreatedAt);
                 command.Parameters.AddWithValue("@MustChangePassword", MustChangePassword);
+                command.Parameters.Add("@ActorUserID", SqlDbType.Int).Value =
+                    ActorUserID > 0 ? (object)ActorUserID : DBNull.Value;
 
                 try
                 {
@@ -159,7 +164,7 @@ namespace DAL
 
         public static bool UpdateUser(int UserID, string FirstName, string LastName, string Email,
             int RoleID, int BranchID, bool IsActive, DateTime CreatedAt,
-            bool MustChangePassword)
+            bool MustChangePassword, int ActorUserID = 0)
         {
             int rowsAffected = 0;
 
@@ -172,10 +177,13 @@ namespace DAL
                 command.Parameters.AddWithValue("@LastName", LastName);
                 command.Parameters.AddWithValue("@Email", Email);
                 command.Parameters.AddWithValue("@RoleID", RoleID);
-                command.Parameters.AddWithValue("@BranchID", BranchID);
+                command.Parameters.Add("@BranchID", SqlDbType.Int).Value =
+                    BranchID > 0 ? (object)BranchID : DBNull.Value;
                 command.Parameters.AddWithValue("@IsActive", IsActive);
                 command.Parameters.AddWithValue("@CreatedAt", CreatedAt);
                 command.Parameters.AddWithValue("@MustChangePassword", MustChangePassword);
+                command.Parameters.Add("@ActorUserID", SqlDbType.Int).Value =
+                    ActorUserID > 0 ? (object)ActorUserID : DBNull.Value;
 
                 try
                 {
@@ -192,7 +200,7 @@ namespace DAL
             return rowsAffected > 0;
         }
 
-        public static bool DeleteUser(int UserID)
+        public static bool DeleteUser(int UserID, int ActorUserID = 0)
         {
             int rowsAffected = 0;
 
@@ -201,6 +209,8 @@ namespace DAL
             {
                 command.CommandType = CommandType.StoredProcedure;
                 command.Parameters.AddWithValue("@UserID", UserID);
+                command.Parameters.Add("@ActorUserID", SqlDbType.Int).Value =
+                    ActorUserID > 0 ? (object)ActorUserID : DBNull.Value;
 
                 try
                 {
@@ -222,7 +232,7 @@ namespace DAL
             bool isFound = false;
 
             using (SqlConnection connection = new SqlConnection(ConnectionString))
-            using (SqlCommand command = new SqlCommand("SP_IsExisUser", connection))
+            using (SqlCommand command = new SqlCommand("SP_IsExistUser", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
                 command.Parameters.AddWithValue("@UserID", UserID);
@@ -251,42 +261,37 @@ namespace DAL
         {
             bool isFound = false;
 
-            SqlConnection connection = new SqlConnection(ConnectionString);
-
-
-
-            SqlCommand command = new SqlCommand("SP_GetUserByEmailAndPassword", connection);
-            command.CommandType = CommandType.StoredProcedure;
-            command.Parameters.AddWithValue("@Email", email);
-            command.Parameters.AddWithValue("@Password", Password);
-
-            try
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_GetUserByEmailAndPassword", connection))
             {
-                connection.Open();
-                SqlDataReader reader = command.ExecuteReader();
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@Email", email);
+                command.Parameters.AddWithValue("@Password", Password);
 
-                if (reader.Read())
+                try
                 {
-                    isFound = true;
-                    UserID = (int)reader["UserID"];
-                    FirstName = reader["FirstName"] != DBNull.Value ? (string)reader["FirstName"] : string.Empty;
-                    LastName = reader["LastName"] != DBNull.Value ? (string)reader["LastName"] : string.Empty;
-                    RoleID = reader["RoleID"] != DBNull.Value ? (int)reader["RoleID"] : 0;
-                    BranchID = reader["BranchID"] != DBNull.Value ? (int)reader["BranchID"] : 0;
-                    IsActive = reader["IsActive"] != DBNull.Value && (bool)reader["IsActive"];
-                    CreatedAt = reader["CreatedAt"] != DBNull.Value ? (DateTime)reader["CreatedAt"] : DateTime.MinValue;
-                    MustChangePassword = reader["MustChangePassword"] != DBNull.Value && (bool)reader["MustChangePassword"];
+                    connection.Open();
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            isFound = true;
+                            UserID = (int)reader["UserID"];
+                            FirstName = reader["FirstName"] != DBNull.Value ? (string)reader["FirstName"] : string.Empty;
+                            LastName = reader["LastName"] != DBNull.Value ? (string)reader["LastName"] : string.Empty;
+                            RoleID = reader["RoleID"] != DBNull.Value ? (int)reader["RoleID"] : 0;
+                            BranchID = reader["BranchID"] != DBNull.Value ? (int)reader["BranchID"] : 0;
+                            IsActive = reader["IsActive"] != DBNull.Value && (bool)reader["IsActive"];
+                            CreatedAt = reader["CreatedAt"] != DBNull.Value ? (DateTime)reader["CreatedAt"] : DateTime.MinValue;
+                            MustChangePassword = reader["MustChangePassword"] != DBNull.Value && (bool)reader["MustChangePassword"];
+                        }
+                    }
                 }
-                reader.Close();
-            }
-            catch (Exception ex)
-            {
-                isFound = false;
-                clsEventLogger.LogError(ex, $"Error in GetUserByEmailAndPassword for Email = {email}, Password = {Password}.");
-            }
-            finally
-            {
-                connection.Close();
+                catch (Exception ex)
+                {
+                    isFound = false;
+                    clsEventLogger.LogError(ex, $"Error in GetUserByEmailAndPassword for Email = {email}, Password = {Password}.");
+                }
             }
 
             return isFound;

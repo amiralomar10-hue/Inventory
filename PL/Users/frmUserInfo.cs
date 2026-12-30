@@ -93,7 +93,34 @@ namespace PL
             user.CreatedAt = dateTimePicker1.Value;
             user.MustChangePassword = rbTrue.Checked;
         }
+        private bool IsValidEmail(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return false;
 
+            try
+            {
+                var addr = new System.Net.Mail.MailAddress(email.Trim());
+                return addr.Address == email.Trim() && addr.Host.Contains(".");
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private bool ValidateEmailField()
+        {
+            string email = tEmail.Text.Trim();
+            if (!IsValidEmail(email))
+            {
+                errorProvider.SetError(tEmail, "Please enter a valid email address.");
+                return false;
+            }
+
+            errorProvider.SetError(tEmail, string.Empty);
+            return true;
+        }
         private void bSave_Click(object sender, EventArgs e)
         {
             try
@@ -101,7 +128,13 @@ namespace PL
                 clsPermissionGuard.EnsurePermission(PermissionCodes.AdminManage);
 
                 FillUserInfo(ref _User);
-
+                if (!ValidateEmailField())
+                {
+                    MessageBox.Show("Invalid email format. Please enter a valid email address.", "Validation Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    tEmail.Focus();
+                    return;
+                }
                 if (!clsValidating.ValidateFormWithAttributes(this, _User, errorProvider))
                 {
                     MessageBox.Show("Some fields are not valid! Please check the red icon error messages.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);

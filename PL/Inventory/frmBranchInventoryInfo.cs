@@ -1,6 +1,7 @@
 ﻿using BLL;
 using BLL.Models;
 using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 namespace PL.Inventory
@@ -47,7 +48,7 @@ namespace PL.Inventory
                     return;
                 }
 
-                cbBranch.DataSource = new System.Collections.Generic.List<clsBranches> { branch };
+                cbBranch.DataSource = new List<clsBranches> { branch };
                 cbBranch.DisplayMember = "BranchName";
                 cbBranch.ValueMember = "BranchID";
                 cbBranch.SelectedValue = branchId.Value;
@@ -60,6 +61,7 @@ namespace PL.Inventory
             cbBranch.ValueMember = "BranchID";
             cbBranch.Enabled = true;
         }
+
         private void FillProductComboBox()
         {
             cbProduct.DataSource = clsProducts.GetAllProducts();
@@ -86,7 +88,6 @@ namespace PL.Inventory
                 }
                 else if (!clsGlobalSession.IsGeneralManager)
                 {
-                    // Amer مقيد بفرعه فقط عند الإضافة
                     cbBranch.SelectedValue = clsGlobalSession.CurrentUser.BranchID;
                     cbBranch.Enabled = false;
                 }
@@ -105,6 +106,30 @@ namespace PL.Inventory
         {
             try
             {
+                if (!decimal.TryParse(tQuantity.Text.Trim(), out decimal quantity))
+                {
+                    MessageBox.Show("Please enter a valid numeric quantity.", "Validation",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    tQuantity.Focus();
+                    return;
+                }
+
+                if (quantity == 0)
+                {
+                    MessageBox.Show("Quantity cannot be zero.", "Warning",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    tQuantity.Focus();
+                    return;
+                }
+
+                if (!decimal.TryParse(tReorderLevel.Text.Trim(), out decimal reorderLimit))
+                {
+                    MessageBox.Show("Please enter a valid numeric reorder level.", "Validation",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    tReorderLevel.Focus();
+                    return;
+                }
+
                 int selectedBranchId = clsGlobalSession.IsGeneralManager
                     ? Convert.ToInt32(cbBranch.SelectedValue)
                     : (clsGlobalSession.BranchID ?? 0);
@@ -113,22 +138,23 @@ namespace PL.Inventory
 
                 branchInventory.BranchID = selectedBranchId;
                 branchInventory.ProductID = Convert.ToInt32(cbProduct.SelectedValue);
-                branchInventory.Quantity = Convert.ToDecimal(tQuantity.Text);
-                branchInventory.ReorderLimit = Convert.ToDecimal(tReorderLevel.Text);
-
-                if (branchInventory.Quantity > branchInventory.ReorderLimit)
-                {
-                    MessageBox.Show("Quantity greater than ReorderLimit", "Stop", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                    return;
-                }
+                branchInventory.Quantity = quantity;
+                branchInventory.ReorderLimit = reorderLimit;
 
                 if (branchInventory.mode != clsBranchInventory.Mode.Update)
                 {
-                    var existing = clsBranchInventory.GetBranchInventoryByBranchAndProduct(branchInventory.BranchID, branchInventory.ProductID);
+                    var existing = clsBranchInventory.GetBranchInventoryByBranchAndProduct(
+                        branchInventory.BranchID, branchInventory.ProductID);
+
                     if (existing != null)
                     {
-                        MessageBox.Show("This Product is already in this branch.", "Stop", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                        var result = MessageBox.Show("Do you want to update the existing inventory instead?", "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        MessageBox.Show("This Product is already in this branch.", "Stop",
+                            MessageBoxButtons.OK, MessageBoxIcon.Stop);
+
+                        var result = MessageBox.Show(
+                            "Do you want to update the existing inventory instead?",
+                            "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
                         if (result == DialogResult.Yes)
                         {
                             branchInventory.BranchInventoryID = existing.BranchInventoryID;
@@ -150,12 +176,15 @@ namespace PL.Inventory
                         branchInventory.mode = clsBranchInventory.Mode.Update;
                         tlbInventoryID.Text = branchInventory.BranchInventoryID.ToString();
                     }
-                    MessageBox.Show("Branch Inventory saved successfully.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    MessageBox.Show("Branch Inventory saved successfully.", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
                     Close();
                 }
                 else
                 {
-                    MessageBox.Show("Data Save Failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Data Save Failed.", "Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             catch (UnauthorizedAccessException ex)

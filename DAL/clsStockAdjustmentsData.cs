@@ -7,8 +7,8 @@ namespace DAL
     public class clsStockAdjustmentsData
     {
         private static readonly string ConnectionString =
-            System.Configuration.ConfigurationManager.ConnectionStrings["connectionString"]?.ConnectionString
-            ?? throw new InvalidOperationException("Connection string 'connectionString' not found.");
+            System.Configuration.ConfigurationManager.ConnectionStrings["MyConnection"]?.ConnectionString
+            ?? throw new InvalidOperationException("Connection string 'MyConnection' not found.");
 
         public static DataTable GetAllStockAdjustments(int? BranchID = null, int? ProductID = null,
             DateTime? FromDate = null, DateTime? ToDate = null)
@@ -99,7 +99,13 @@ namespace DAL
                 command.Parameters.AddWithValue("@ProductID", ProductID);
                 command.Parameters.AddWithValue("@UserID", UserID);
                 command.Parameters.AddWithValue("@AdjustmentType", AdjustmentType);
-                command.Parameters.AddWithValue("@Quantity", Quantity);
+                SqlParameter qtyParam = new SqlParameter("@Quantity", SqlDbType.Decimal)
+                {
+                    Precision = 18,
+                    Scale = 3,
+                    Value = Quantity
+                };
+                command.Parameters.Add(qtyParam);
                 command.Parameters.AddWithValue("@Reason", (object)Reason ?? DBNull.Value);
 
                 try

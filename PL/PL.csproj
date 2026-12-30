@@ -76,6 +76,18 @@
     <Reference Include="WindowsFormsIntegration" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Adjustments\frmAddStockAdjustment.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Adjustments\frmAddStockAdjustment.Designer.cs">
+      <DependentUpon>frmAddStockAdjustment.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Adjustments\frmStockAdjustments.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Adjustments\frmStockAdjustments.Designer.cs">
+      <DependentUpon>frmStockAdjustments.cs</DependentUpon>
+    </Compile>
     <Compile Include="Categories\frmCategories.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -125,6 +137,24 @@
     <Compile Include="Inventory\useBranchInventoryInfo.Designer.cs">
       <DependentUpon>useBranchInventoryInfo.cs</DependentUpon>
     </Compile>
+    <Compile Include="Logs\frmAuditLog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Logs\frmAuditLog.Designer.cs">
+      <DependentUpon>frmAuditLog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Logs\frmErrorLog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Logs\frmErrorLog.Designer.cs">
+      <DependentUpon>frmErrorLog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Logs\frmInventoryTransactions.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Logs\frmInventoryTransactions.Designer.cs">
+      <DependentUpon>frmInventoryTransactions.cs</DependentUpon>
+    </Compile>
     <Compile Include="Products\frmProductInfo.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -173,6 +203,18 @@
     <Compile Include="Purchases\usePurchaseInvoiceInfo.Designer.cs">
       <DependentUpon>usePurchaseInvoiceInfo.cs</DependentUpon>
     </Compile>
+    <Compile Include="Returns\frmAddSaleReturn.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Returns\frmAddSaleReturn.Designer.cs">
+      <DependentUpon>frmAddSaleReturn.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Returns\frmSaleReturns.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Returns\frmSaleReturns.Designer.cs">
+      <DependentUpon>frmSaleReturns.cs</DependentUpon>
+    </Compile>
     <Compile Include="Sales\frmSalesInfo.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -202,6 +244,30 @@
     </Compile>
     <Compile Include="Suppliers\frmSuppliers.Designer.cs">
       <DependentUpon>frmSuppliers.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Transfers\frmBranchTransfers.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Transfers\frmBranchTransfers.Designer.cs">
+      <DependentUpon>frmBranchTransfers.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Transfers\frmBranchTransfersInfo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Transfers\frmBranchTransfersInfo.Designer.cs">
+      <DependentUpon>frmBranchTransfersInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Transfers\frmShowBranchTransfer.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Transfers\frmShowBranchTransfer.Designer.cs">
+      <DependentUpon>frmShowBranchTransfer.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Transfers\usefrmBranchTransferInfo.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Transfers\usefrmBranchTransferInfo.Designer.cs">
+      <DependentUpon>usefrmBranchTransferInfo.cs</DependentUpon>
     </Compile>
     <Compile Include="Users\frmChangePassword.cs">
       <SubType>Form</SubType>
@@ -241,6 +307,9 @@
     <Compile Include="Users\uscUserInfo.Designer.cs">
       <DependentUpon>uscUserInfo.cs</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="Adjustments\frmAddStockAdjustment.resx">
+      <DependentUpon>frmAddStockAdjustment.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Branches\frmBranches.resx">
       <DependentUpon>frmBranches.cs</DependentUpon>
     </EmbeddedResource>
@@ -289,11 +358,20 @@
     <EmbeddedResource Include="Purchases\usePurchaseInvoiceInfo.resx">
       <DependentUpon>usePurchaseInvoiceInfo.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Returns\frmSaleReturns.resx">
+      <DependentUpon>frmSaleReturns.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Sales\frmSales.resx">
       <DependentUpon>frmSales.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Suppliers\frmSuppliers.resx">
       <DependentUpon>frmSuppliers.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Transfers\frmBranchTransfers.resx">
+      <DependentUpon>frmBranchTransfers.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Transfers\frmBranchTransfersInfo.resx">
+      <DependentUpon>frmBranchTransfersInfo.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Users\frmChangePassword.resx">
       <DependentUpon>frmChangePassword.cs</DependentUpon>

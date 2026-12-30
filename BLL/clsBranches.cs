@@ -36,6 +36,10 @@ namespace BLL
             this.IsActive = isActive;
             this.CurrentMode = mode.Update;
         }
+        public static DataTable GetBranchesLookup()
+        {
+            return clsBranchesData.GetAllBranches();
+        }
 
         public static DataTable GetAllBranches()
         {

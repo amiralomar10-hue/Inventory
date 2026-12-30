@@ -1,16 +1,16 @@
 ﻿using System;
+using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 
 namespace DAL
 {
-    public class clsErrorLogData
+    public static class clsErrorLogData
     {
-        private static readonly string ConnectionString =
-            System.Configuration.ConfigurationManager.ConnectionStrings["MyConnection"]?.ConnectionString
+        private static readonly string ConnectionString = ConfigurationManager.ConnectionStrings["MyConnection"]?.ConnectionString
             ?? throw new InvalidOperationException("Connection string 'MyConnection' not found.");
 
-        public static DataTable GetErrorLog(DateTime? FromDate = null, DateTime? ToDate = null)
+        public static DataTable GetErrorLogs(DateTime? fromDate = null, DateTime? toDate = null)
         {
             DataTable dtErrors = new DataTable();
 
@@ -18,61 +18,76 @@ namespace DAL
             using (SqlCommand command = new SqlCommand("SP_GetErrorLog", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
-                command.Parameters.AddWithValue("@FromDate", (object)FromDate ?? DBNull.Value);
-                command.Parameters.AddWithValue("@ToDate", (object)ToDate ?? DBNull.Value);
+
+                command.Parameters.Add("@FromDate", SqlDbType.Date).Value =
+                    fromDate.HasValue ? (object)fromDate.Value.Date : DBNull.Value;
+
+                command.Parameters.Add("@ToDate", SqlDbType.Date).Value =
+                    toDate.HasValue ? (object)toDate.Value.Date : DBNull.Value;
 
                 try
                 {
                     connection.Open();
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
-                        if (reader.HasRows)
-                        {
-                            dtErrors.Load(reader);
-                        }
+                        dtErrors.Load(reader);
                     }
                 }
                 catch (Exception ex)
                 {
-                    clsEventLogger.LogError(ex, "Error in GetErrorLog while executing SP_GetErrorLog.");
+                    clsEventLogger.LogError(ex, "Error in GetErrorLogs while executing SP_GetErrorLog.");
                 }
             }
 
             return dtErrors;
         }
-
-        public static int AddNewErrorLog(int? ErrorNumber, string ErrorMessage, string ProcedureName,
-            int? ErrorLine, int? UserID)
+        public static int AddErrorLog(
+            int? userId,
+            string source,
+            string message,
+            string stackTrace,
+            string innerException)
         {
-            int ID = -1;
+            if (string.IsNullOrWhiteSpace(message))
+                throw new ArgumentException("Message is required.", nameof(message));
+
+            int newId = -1;
 
             using (SqlConnection connection = new SqlConnection(ConnectionString))
-            using (SqlCommand command = new SqlCommand("SP_AddNewErrorLog", connection))
+            using (SqlCommand command = new SqlCommand("SP_AddErrorLog", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
-                command.Parameters.AddWithValue("@ErrorNumber", (object)ErrorNumber ?? DBNull.Value);
-                command.Parameters.AddWithValue("@ErrorMessage", (object)ErrorMessage ?? DBNull.Value);
-                command.Parameters.AddWithValue("@ProcedureName", (object)ProcedureName ?? DBNull.Value);
-                command.Parameters.AddWithValue("@ErrorLine", (object)ErrorLine ?? DBNull.Value);
-                command.Parameters.AddWithValue("@UserID", (object)UserID ?? DBNull.Value);
+
+                command.Parameters.Add("@UserID", SqlDbType.Int).Value =
+                    userId.HasValue ? (object)userId.Value : DBNull.Value;
+
+                command.Parameters.Add("@Source", SqlDbType.NVarChar, 150).Value =
+                    string.IsNullOrWhiteSpace(source) ? DBNull.Value : (object)source.Trim();
+
+                command.Parameters.Add("@Message", SqlDbType.NVarChar, -1).Value = message;
+
+                command.Parameters.Add("@StackTrace", SqlDbType.NVarChar, -1).Value =
+                    stackTrace == null ? DBNull.Value : (object)stackTrace;
+
+                command.Parameters.Add("@InnerException", SqlDbType.NVarChar, -1).Value =
+                    innerException == null ? DBNull.Value : (object)innerException;
 
                 try
                 {
                     connection.Open();
                     object result = command.ExecuteScalar();
-                    if (result != null && result != DBNull.Value)
+                    if (result != null && result != DBNull.Value && int.TryParse(result.ToString(), out int parsedId))
                     {
-                        ID = Convert.ToInt32(result);
+                        newId = parsedId;
                     }
                 }
                 catch (Exception ex)
                 {
-
-                    clsEventLogger.LogError(ex, "Error in AddNewErrorLog while executing SP_AddNewErrorLog.");
+                    clsEventLogger.LogError(ex, $"Error in AddErrorLog for Source = {source}.");
                 }
             }
 
-            return ID;
+            return newId;
         }
     }
 }

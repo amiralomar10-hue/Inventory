@@ -7,8 +7,8 @@ namespace DAL
     public class clsInventoryTransactionsData
     {
         private static readonly string ConnectionString =
-            System.Configuration.ConfigurationManager.ConnectionStrings["connectionString"]?.ConnectionString
-            ?? throw new InvalidOperationException("Connection string 'connectionString' not found.");
+            System.Configuration.ConfigurationManager.ConnectionStrings["MyConnection"]?.ConnectionString
+            ?? throw new InvalidOperationException("Connection string 'MyConnection' not found.");
 
         public static DataTable GetInventoryTransactions(int? BranchID = null, int? ProductID = null,
             byte? TransactionType = null, DateTime? FromDate = null, DateTime? ToDate = null)

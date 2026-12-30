@@ -153,14 +153,32 @@ namespace BLL
 
         private bool AddNewUser()
         {
-            this.UserID = clsUsersData.AddNewUser(this.FirstName, this.LastName, this.Email, this.Password, this.RoleID, this.BranchID, this.CreatedAt, this.MustChangePassword);
+            this.UserID = clsUsersData.AddNewUser(
+                this.FirstName,
+                this.LastName,
+                this.Email,
+                this.Password,
+                this.RoleID,
+                this.BranchID,
+                this.CreatedAt,
+                this.MustChangePassword,
+                clsGlobalSession.UserID);
             return (UserID != -1);
         }
 
         private bool UpdateUser()
         {
-            return clsUsersData.UpdateUser(this.UserID, this.FirstName, this.LastName, this.Email, this.RoleID, this.BranchID, this.IsActive, this.CreatedAt, this.MustChangePassword);
-
+            return clsUsersData.UpdateUser(
+                this.UserID,
+                this.FirstName,
+                this.LastName,
+                this.Email,
+                this.RoleID,
+                this.BranchID,
+                this.IsActive,
+                this.CreatedAt,
+                this.MustChangePassword,
+                clsGlobalSession.UserID);
         }
 
         public bool SaveUser()
@@ -192,7 +210,7 @@ namespace BLL
                 throw new InvalidOperationException("You cannot delete the currently logged-in user.");
             }
 
-            return clsUsersData.DeleteUser(UserID);
+            return clsUsersData.DeleteUser(UserID, clsGlobalSession.UserID);
         }
 
         public bool ChangePassword(string Password)
@@ -214,12 +232,12 @@ namespace BLL
             string[] result = line.Split(new string[] { separator }, StringSplitOptions.None);
 
             if (result.Length < 2) return null;
-            
-              
-                user.Email = result[0];
-                user.Password = result[1]; // كلمة السر الصريحة المفرغة من الـ Registry
-             
-            
+
+
+            user.Email = result[0];
+            user.Password = result[1]; // كلمة السر الصريحة المفرغة من الـ Registry
+
+
 
             return user;
         }

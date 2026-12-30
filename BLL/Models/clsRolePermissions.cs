@@ -11,11 +11,18 @@ namespace BLL.Models
         SalesStaff = 4
     }
 
+    public enum enAdjustmentType : byte
+    {
+        Increase = 1,
+        Decrease = 2
+    }
+
     public static class PermissionCodes
     {
         public const string ViewDashboard = "DASHBOARD_VIEW";
         public const string SalesView = "SALES_VIEW";
         public const string SalesCreate = "SALES_CREATE";
+        public const string SalesReturnView = "SALES_RETURN_VIEW";
         public const string SalesReturnCreate = "SALES_RETURN_CREATE";
         public const string SalesReturnApprove = "SALES_RETURN_APPROVE";
         public const string PurchasesView = "PURCHASES_VIEW";
@@ -25,7 +32,12 @@ namespace BLL.Models
         public const string InventoryView = "INVENTORY_VIEW";
         public const string InventoryManage = "INVENTORY_MANAGE";
         public const string InventoryAdjust = "INVENTORY_ADJUST";
-        public const string TransfersManage = "TRANSFERS_MANAGE";
+
+        public const string TransfersView = "TRANSFERS_VIEW";
+        public const string TransfersCreate = "TRANSFERS_CREATE";
+        public const string TransfersApprove = "TRANSFERS_APPROVE";
+        public const string TransfersExecute = "TRANSFERS_EXECUTE";
+
         public const string CatalogView = "CATALOG_VIEW";
         public const string CatalogManage = "CATALOG_MANAGE";
         public const string ViewCostPrice = "COST_PRICE_VIEW";
@@ -41,15 +53,19 @@ namespace BLL.Models
                 [(int)RoleIds.GeneralManager] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     PermissionCodes.ViewDashboard,
-                    PermissionCodes.SalesView,              // عرض ورقابة فقط
-                    PermissionCodes.SalesReturnApprove,     // اعتماد مرتجعات
-                    PermissionCodes.PurchasesView,          // عرض ورقابة فقط
+                    PermissionCodes.SalesView,
+                    PermissionCodes.SalesReturnView,
+                    PermissionCodes.SalesReturnApprove,
+                    PermissionCodes.PurchasesView,
                     PermissionCodes.PurchasesApprove,
                     PermissionCodes.PurchasesReceive,
                     PermissionCodes.InventoryView,
                     PermissionCodes.InventoryManage,
                     PermissionCodes.InventoryAdjust,
-                    PermissionCodes.TransfersManage,
+                    PermissionCodes.TransfersView,
+                    PermissionCodes.TransfersCreate,
+                    PermissionCodes.TransfersApprove,
+                    PermissionCodes.TransfersExecute,
                     PermissionCodes.CatalogView,
                     PermissionCodes.CatalogManage,
                     PermissionCodes.ViewCostPrice,
@@ -62,7 +78,7 @@ namespace BLL.Models
                     PermissionCodes.ViewDashboard,
                     PermissionCodes.SalesView,
                     PermissionCodes.SalesCreate,
-                    PermissionCodes.SalesReturnCreate,
+                    PermissionCodes.SalesReturnView,
                     PermissionCodes.SalesReturnApprove,
                     PermissionCodes.PurchasesView,
                     PermissionCodes.PurchasesCreate,
@@ -71,20 +87,24 @@ namespace BLL.Models
                     PermissionCodes.InventoryView,
                     PermissionCodes.InventoryManage,
                     PermissionCodes.InventoryAdjust,
-                    PermissionCodes.TransfersManage,
+                    PermissionCodes.TransfersView,
+                    PermissionCodes.TransfersCreate,
+                    PermissionCodes.TransfersApprove,
+                    PermissionCodes.TransfersExecute,
                     PermissionCodes.CatalogView
-                 },
+                },
+
                 [(int)RoleIds.WarehouseClerk] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     PermissionCodes.ViewDashboard,
                     PermissionCodes.PurchasesView,
-                    PermissionCodes.PurchasesApprove,
-                    PermissionCodes.PurchasesCreate,// عرض فقط بدون أسعار
-                    PermissionCodes.PurchasesReceive,       // استلام مشتريات
+                    PermissionCodes.PurchasesReceive,
                     PermissionCodes.InventoryView,
                     PermissionCodes.InventoryManage,
                     PermissionCodes.InventoryAdjust,
-                    PermissionCodes.TransfersManage,
+                    PermissionCodes.TransfersView,
+                    PermissionCodes.TransfersCreate,
+                    PermissionCodes.TransfersExecute,
                     PermissionCodes.CatalogView
                 },
 
@@ -93,6 +113,7 @@ namespace BLL.Models
                     PermissionCodes.ViewDashboard,
                     PermissionCodes.SalesView,
                     PermissionCodes.SalesCreate,
+                    PermissionCodes.SalesReturnView,
                     PermissionCodes.SalesReturnCreate,
                     PermissionCodes.InventoryView,
                     PermissionCodes.CatalogView

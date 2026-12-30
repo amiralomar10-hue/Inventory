@@ -7,8 +7,8 @@ namespace DAL
     public class clsSaleReturnsData
     {
         private static readonly string ConnectionString =
-            System.Configuration.ConfigurationManager.ConnectionStrings["connectionString"]?.ConnectionString
-            ?? throw new InvalidOperationException("Connection string 'connectionString' not found.");
+            System.Configuration.ConfigurationManager.ConnectionStrings["MyConnection"]?.ConnectionString
+            ?? throw new InvalidOperationException("Connection string 'MyConnection' not found.");
 
         public static DataTable GetAllSaleReturns(int? BranchID = null, int? SaleInvoiceID = null,
             DateTime? FromDate = null, DateTime? ToDate = null)

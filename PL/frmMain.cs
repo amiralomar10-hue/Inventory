@@ -138,8 +138,9 @@ namespace PL
                 new NavDefinition("users",       "Users",             "\uE77B", "ADMINISTRATION", "Users",          "frmUsers",            admin),
                 new NavDefinition("roles",       "Roles",             "\uE72E", "ADMINISTRATION", "Roles",          "frmRoles",            admin),
                 new NavDefinition("branches",    "Branches",          "\uE81D", "ADMINISTRATION", "Branches",       "frmBranches",         admin),
-                new NavDefinition("auditlog",    "Audit Log",         "\uE81C", "ADMINISTRATION", "Auditlog",       "frmAuditLog",         admin),
-                new NavDefinition("errorlog",    "Error Log",         "\uE7BA", "ADMINISTRATION", "ErrorLog",       "frmErrorLog",         admin),
+                new NavDefinition("transactions", "Inventory Transactions", "\uE71D", "ADMINISTRATION", "Logs", "frmInventoryTransactions", admin),
+                new NavDefinition("auditlog",     "Audit Log",              "\uE81C", "ADMINISTRATION", "Logs", "frmAuditLog",              admin),
+                new NavDefinition("errorlog",     "Error Log",              "\uE7BA", "ADMINISTRATION", "Logs", "frmErrorLog",              admin),
             };
         }
 
@@ -149,10 +150,10 @@ namespace PL
             {
                 case "dashboard": return PermissionCodes.ViewDashboard;
                 case "sales": return PermissionCodes.SalesView;
-                case "returns": return PermissionCodes.SalesReturnCreate;
+                case "returns": return PermissionCodes.SalesReturnView;
                 case "purchases": return PermissionCodes.PurchasesView;
                 case "inventory": return PermissionCodes.InventoryView;
-                case "transfers": return PermissionCodes.TransfersManage;
+                case "transfers": return PermissionCodes.TransfersView;
                 case "adjustments": return PermissionCodes.InventoryAdjust;
                 case "products": return PermissionCodes.CatalogView;
                 case "categories": return PermissionCodes.CatalogView;
@@ -160,6 +161,7 @@ namespace PL
                 case "users": return PermissionCodes.AdminManage;
                 case "roles": return PermissionCodes.AdminManage;
                 case "branches": return PermissionCodes.AdminManage;
+                case "transactions": return PermissionCodes.LogsView;
                 case "auditlog": return PermissionCodes.LogsView;
                 case "errorlog": return PermissionCodes.LogsView;
                 default: return null;

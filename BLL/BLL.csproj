@@ -54,12 +54,16 @@
     <Compile Include="clsAuditLog.cs" />
     <Compile Include="clsBranches.cs" />
     <Compile Include="clsBranchInventory.cs" />
+    <Compile Include="clsBranchTransfers.cs" />
     <Compile Include="clsCategories.cs" />
-    <Compile Include="clsErrorLogger.cs" />
+    <Compile Include="clsErrorLog.cs" />
+    <Compile Include="clsInventoryTransaction.cs" />
     <Compile Include="clsProducts.cs" />
     <Compile Include="clsPurachaseInvoies.cs" />
     <Compile Include="clsRoles.cs" />
     <Compile Include="clsSaleInvoices.cs" />
+    <Compile Include="clsSaleReturn.cs" />
+    <Compile Include="clsStockAdjustment.cs" />
     <Compile Include="clsSuppliers.cs" />
     <Compile Include="clsUsers.cs" />
     <Compile Include="Models\mdlBranchStockSuggestion.cs" />
@@ -67,6 +71,8 @@
     <Compile Include="Models\clsRolePermissions.cs" />
     <Compile Include="Models\mdlPurchaseDetails.cs" />
     <Compile Include="Models\mdlSaleDetails.cs" />
+    <Compile Include="Models\mdlSaleReturnDetails.cs" />
+    <Compile Include="Models\mdlTransferDetails.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

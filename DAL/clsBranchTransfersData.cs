@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -7,8 +8,8 @@ namespace DAL
     public class clsBranchTransfersData
     {
         private static readonly string ConnectionString =
-            System.Configuration.ConfigurationManager.ConnectionStrings["connectionString"]?.ConnectionString
-            ?? throw new InvalidOperationException("Connection string 'connectionString' not found.");
+            System.Configuration.ConfigurationManager.ConnectionStrings["MyConnection"]?.ConnectionString
+            ?? throw new InvalidOperationException("Connection string 'MyConnection' not found.");
 
         public static DataTable GetAllBranchTransfers()
         {
@@ -24,10 +25,9 @@ namespace DAL
                     connection.Open();
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
-                        if (reader.HasRows)
-                        {
-                            dtTransfers.Load(reader);
-                        }
+
+                        dtTransfers.Load(reader);
+
                     }
                 }
                 catch (Exception ex)
@@ -201,5 +201,154 @@ namespace DAL
 
             return true;
         }
+        public static int AddBranchTransferWithDetails(
+            int sourceBranchId,
+            int targetBranchId,
+            int requestedByUserId,
+            int? userId,
+            IEnumerable<(int ProductID, decimal Quantity)> details)
+        {
+            if (details == null)
+                throw new ArgumentNullException(nameof(details));
+
+            var detailList = new List<(int ProductID, decimal Quantity)>(details);
+            if (detailList.Count == 0)
+                throw new ArgumentException("Transfer details cannot be empty.", nameof(details));
+
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        int transferId;
+
+                        using (SqlCommand cmdHeader = new SqlCommand("SP_AddBranchTransfer", connection, transaction))
+                        {
+                            cmdHeader.CommandType = CommandType.StoredProcedure;
+                            cmdHeader.Parameters.Add("@SourceBranchID", SqlDbType.Int).Value = sourceBranchId;
+                            cmdHeader.Parameters.Add("@TargetBranchID", SqlDbType.Int).Value = targetBranchId;
+                            cmdHeader.Parameters.Add("@RequestedByUserID", SqlDbType.Int).Value = requestedByUserId;
+
+                            SqlParameter outId = new SqlParameter("@NewTransferID", SqlDbType.Int)
+                            {
+                                Direction = ParameterDirection.Output
+                            };
+                            cmdHeader.Parameters.Add(outId);
+
+                            cmdHeader.ExecuteNonQuery();
+
+                            transferId = (outId.Value != null && outId.Value != DBNull.Value)
+                                ? Convert.ToInt32(outId.Value)
+                                : -1;
+                        }
+
+                        if (transferId <= 0)
+                            throw new InvalidOperationException("Failed to create branch transfer header.");
+
+                        foreach (var item in detailList)
+                        {
+                            if (item.ProductID <= 0 || item.Quantity <= 0m)
+                                throw new ArgumentException($"Invalid detail item: ProductID={item.ProductID}, Quantity={item.Quantity}.");
+
+                            bool saved = clsTransferDetailsData.AddBranchTransferDetail(
+                                connection,
+                                transaction,
+                                transferId,
+                                item.ProductID,
+                                item.Quantity,
+                                userId);
+
+                            if (!saved)
+                                throw new InvalidOperationException($"Failed to save transfer detail for ProductID={item.ProductID}.");
+                        }
+
+                        transaction.Commit();
+                        return transferId;
+                    }
+                    catch (Exception ex)
+                    {
+                        try
+                        {
+                            transaction.Rollback();
+                        }
+                        catch
+                        {
+                            // ÊÌÇåá ÎØÃ ÇáÊÑÇÌÚ ÇáËÇäæí ááÍÝÇÙ Úáì ÇáÇÓÊËäÇÁ ÇáÃÕáí
+                        }
+
+                        clsEventLogger.LogError(
+                            ex,
+                            $"Rollback in AddBranchTransferWithDetails ({sourceBranchId} -> {targetBranchId}).");
+                        throw;
+                    }
+
+                }
+            }
+        }
+        public static bool ExecuteTransferItem(
+      int transferId,
+      int productId,
+      decimal quantity,
+      int executedByUserId)
+        {
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_ExecuteTransferItem", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.Add("@TransferID", SqlDbType.Int).Value = transferId;
+                command.Parameters.Add("@ProductID", SqlDbType.Int).Value = productId;
+
+                SqlParameter qtyParam = new SqlParameter("@Quantity", SqlDbType.Decimal)
+                {
+                    Precision = 18,
+                    Scale = 3,
+                    Value = quantity
+                };
+                command.Parameters.Add(qtyParam);
+
+                command.Parameters.Add("@ExecutedByID", SqlDbType.Int).Value = executedByUserId;
+
+                try
+                {
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    clsEventLogger.LogError(
+                        ex,
+                        $"Error in ExecuteTransferItem for TransferID = {transferId}, ProductID = {productId}.");
+                    return false;
+                }
+            }
+        }
+
+        public static bool MarkBranchTransferExecuted(int transferId, int executedByUserId)
+        {
+            using (SqlConnection connection = new SqlConnection(ConnectionString))
+            using (SqlCommand command = new SqlCommand("SP_MarkBranchTransferExecuted", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.Add("@TransferID", SqlDbType.Int).Value = transferId;
+                command.Parameters.Add("@ExecutedByID", SqlDbType.Int).Value = executedByUserId;
+
+                try
+                {
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    clsEventLogger.LogError(
+                        ex,
+                        $"Error in MarkBranchTransferExecuted for TransferID = {transferId}, ExecutedByID = {executedByUserId}.");
+                    return false;
+                }
+            }
+        }
     }
-}
+ }
