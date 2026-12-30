@@ -1,272 +1,675 @@
-CREATE TABLE Roles
+USE [InventoryDB]
+GO
+/****** Object:  Table [dbo].[AuditLog]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[AuditLog](
+	[AuditID] [int] IDENTITY(1,1) NOT NULL,
+	[UserID] [int] NOT NULL,
+	[Action] [nvarchar](50) NOT NULL,
+	[TableName] [nvarchar](100) NOT NULL,
+	[RecordID] [int] NULL,
+	[OldValues] [nvarchar](max) NULL,
+	[NewValues] [nvarchar](max) NULL,
+	[ActionDate] [datetime] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    RoleID INT IDENTITY(1,1) PRIMARY KEY,
-    RoleName NVARCHAR(50) NOT NULL UNIQUE
-);
-
-CREATE TABLE Branches
+	[AuditID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Branches]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Branches](
+	[BranchID] [int] IDENTITY(1,1) NOT NULL,
+	[BranchName] [nvarchar](50) NOT NULL,
+	[City] [nvarchar](40) NOT NULL,
+	[IsActive] [bit] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    BranchID INT IDENTITY(1,1) PRIMARY KEY,
-    BranchName NVARCHAR(50) NOT NULL UNIQUE,
-    City NVARCHAR(40) NOT NULL,
-    IsActive BIT NOT NULL DEFAULT 1
-);
-
-CREATE TABLE Users
+	[BranchID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
 (
-    UserID INT IDENTITY(1,1) PRIMARY KEY,
-    FirstName NVARCHAR(30) NOT NULL,
-    LastName NVARCHAR(30) NOT NULL,
-    Email NVARCHAR(100) NOT NULL UNIQUE,
-    PasswordHash NVARCHAR(256) NOT NULL,
-    RoleID INT NOT NULL,
-    BranchID INT NULL,
-    IsActive BIT NOT NULL DEFAULT 1,
-    CreatedAt DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    MustChangePassword BIT NOT NULL DEFAULT 0,
-    CONSTRAINT FK_Users_Roles FOREIGN KEY (RoleID) REFERENCES Roles(RoleID),
-    CONSTRAINT FK_Users_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID)
-);
-
-CREATE TABLE Suppliers
+	[BranchName] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[BranchInventory]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[BranchInventory](
+	[BranchInventoryID] [int] IDENTITY(1,1) NOT NULL,
+	[BranchID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[Quantity] [decimal](18, 3) NOT NULL,
+	[ReorderLimit] [decimal](18, 3) NOT NULL,
+	[LastUpdated] [datetime] NULL,
+PRIMARY KEY CLUSTERED 
 (
-    SupplierID INT IDENTITY(1,1) PRIMARY KEY,
-    SupplierName NVARCHAR(100) NOT NULL,
-    Phone NVARCHAR(25) NOT NULL,
-    IsActive BIT NOT NULL DEFAULT 1
-);
-
-CREATE TABLE Categories
+	[BranchInventoryID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_BranchInventory_Branch_Product] UNIQUE NONCLUSTERED 
 (
-    CategoryID INT IDENTITY(1,1) PRIMARY KEY,
-    CategoryName NVARCHAR(100) NOT NULL UNIQUE
-);
-
-CREATE TABLE Products
+	[BranchID] ASC,
+	[ProductID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[BranchTransfers]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[BranchTransfers](
+	[TransferID] [int] IDENTITY(1,1) NOT NULL,
+	[SourceBranchID] [int] NOT NULL,
+	[TargetBranchID] [int] NOT NULL,
+	[RequestedByUserID] [int] NOT NULL,
+	[RequestDate] [datetime] NOT NULL,
+	[ApprovedByUserID] [int] NULL,
+	[ApprovedDate] [datetime] NULL,
+	[ExecutedByUserID] [int] NULL,
+	[ExecutedDate] [datetime] NULL,
+	[Status] [tinyint] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    ProductID INT IDENTITY(1,1) PRIMARY KEY,
-    ProductName NVARCHAR(100) NOT NULL,
-    SKU NVARCHAR(50) NOT NULL UNIQUE,
-    ProductionDate DATE NULL,
-    ExpiryDate DATE NULL,
-    Price DECIMAL(18,2) NOT NULL DEFAULT 0,
-    CategoryID INT NULL,
-    SupplierID INT NOT NULL,
-    IsActive BIT NOT NULL DEFAULT 1,
-    CONSTRAINT FK_Products_Categories FOREIGN KEY (CategoryID) REFERENCES Categories(CategoryID),
-    CONSTRAINT FK_Products_Suppliers FOREIGN KEY (SupplierID) REFERENCES Suppliers(SupplierID),
-    CONSTRAINT CHK_Products_Price CHECK (Price >= 0),
-    CONSTRAINT CHK_Products_Dates CHECK (ExpiryDate IS NULL OR ProductionDate IS NULL OR ExpiryDate >= ProductionDate)
-);
-
-CREATE TABLE BranchInventory
+	[TransferID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Categories]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Categories](
+	[CategoryID] [int] IDENTITY(1,1) NOT NULL,
+	[CategoryName] [nvarchar](100) NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    BranchInventoryID INT IDENTITY(1,1) PRIMARY KEY,
-    BranchID INT NOT NULL,
-    ProductID INT NOT NULL,
-    Quantity DECIMAL(18,3) NOT NULL DEFAULT 0,
-    ReorderLimit DECIMAL(18,3) NOT NULL DEFAULT 0,
-    LastUpdated DATETIME NULL,
-    CONSTRAINT UQ_BranchInventory_Branch_Product UNIQUE (BranchID, ProductID),
-    CONSTRAINT FK_BranchInventory_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_BranchInventory_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT CHK_BranchInventory_Quantity CHECK (Quantity >= 0),
-    CONSTRAINT CHK_BranchInventory_ReorderLimit CHECK (ReorderLimit >= 0)
-);
-
-CREATE TABLE StockAdjustments
+	[CategoryID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
 (
-    AdjustmentID INT IDENTITY(1,1) PRIMARY KEY,
-    BranchID INT NOT NULL,
-    ProductID INT NOT NULL,
-    UserID INT NOT NULL,
-    AdjustmentType TINYINT NOT NULL
-        CONSTRAINT CHK_StockAdjustments_Type CHECK (AdjustmentType BETWEEN 1 AND 2),
-    QuantityChange DECIMAL(18,3) NOT NULL
-        CONSTRAINT CHK_StockAdjustments_Change CHECK (QuantityChange <> 0),
-    Reason NVARCHAR(250) NULL,
-    AdjustmentDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT FK_StockAdjustments_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_StockAdjustments_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT FK_StockAdjustments_Users FOREIGN KEY (UserID) REFERENCES Users(UserID)
-);
-
-CREATE TABLE PurchaseInvoices
+	[CategoryName] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[ErrorLog]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[ErrorLog](
+	[ErrorID] [int] IDENTITY(1,1) NOT NULL,
+	[ErrorNumber] [int] NULL,
+	[ErrorMessage] [nvarchar](4000) NULL,
+	[ProcedureName] [nvarchar](128) NULL,
+	[ErrorLine] [int] NULL,
+	[UserID] [int] NULL,
+	[ErrorDate] [datetime] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    PurchaseInvoiceID INT IDENTITY(1,1) PRIMARY KEY,
-    SupplierID INT NOT NULL,
-    BranchID INT NOT NULL,
-    CreatedByUserID INT NOT NULL,
-    InvoiceDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    TotalAmount DECIMAL(18,2) NOT NULL DEFAULT 0,
-    CONSTRAINT FK_PurchaseInvoices_Suppliers FOREIGN KEY (SupplierID) REFERENCES Suppliers(SupplierID),
-    CONSTRAINT FK_PurchaseInvoices_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_PurchaseInvoices_Users FOREIGN KEY (CreatedByUserID) REFERENCES Users(UserID),
-    CONSTRAINT CHK_PurchaseInvoices_Total CHECK (TotalAmount >= 0)
-);
-
-CREATE TABLE PurchaseDetails
+	[ErrorID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[InventoryTransactions]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[InventoryTransactions](
+	[TransactionID] [int] IDENTITY(1,1) NOT NULL,
+	[BranchID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[UserID] [int] NOT NULL,
+	[TransactionType] [tinyint] NOT NULL,
+	[QuantityChange] [decimal](18, 3) NOT NULL,
+	[ReferenceID] [int] NULL,
+	[TransactionDate] [datetime] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    DetailID INT IDENTITY(1,1) PRIMARY KEY,
-    PurchaseInvoiceID INT NOT NULL,
-    ProductID INT NOT NULL,
-    Quantity DECIMAL(18,3) NOT NULL,
-    UnitCost DECIMAL(18,2) NOT NULL,
-    CONSTRAINT FK_PurchaseDetails_Invoices FOREIGN KEY (PurchaseInvoiceID) REFERENCES PurchaseInvoices(PurchaseInvoiceID),
-    CONSTRAINT FK_PurchaseDetails_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT CHK_PurchaseDetails_Qty CHECK (Quantity > 0),
-    CONSTRAINT CHK_PurchaseDetails_Cost CHECK (UnitCost >= 0)
-);
-
-CREATE TABLE SaleInvoices
+	[TransactionID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Products]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Products](
+	[ProductID] [int] IDENTITY(1,1) NOT NULL,
+	[ProductName] [nvarchar](100) NOT NULL,
+	[SKU] [nvarchar](50) NOT NULL,
+	[ProductionDate] [date] NULL,
+	[ExpiryDate] [date] NULL,
+	[Price] [decimal](18, 2) NOT NULL,
+	[CategoryID] [int] NULL,
+	[SupplierID] [int] NOT NULL,
+	[IsActive] [bit] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    SaleInvoiceID INT IDENTITY(1,1) PRIMARY KEY,
-    BranchID INT NOT NULL,
-    CreatedByUserID INT NOT NULL,
-    InvoiceDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    TotalAmount DECIMAL(18,2) NOT NULL DEFAULT 0,
-    Status TINYINT NOT NULL DEFAULT 1
-        CONSTRAINT CHK_SaleInvoices_Status CHECK (Status BETWEEN 1 AND 3),
-    CONSTRAINT FK_SaleInvoices_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_SaleInvoices_Users FOREIGN KEY (CreatedByUserID) REFERENCES Users(UserID),
-    CONSTRAINT CHK_SaleInvoices_Total CHECK (TotalAmount >= 0)
-);
-
-CREATE TABLE SaleDetails
+	[ProductID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
 (
-    SaleDetailID INT IDENTITY(1,1) PRIMARY KEY,
-    SaleInvoiceID INT NOT NULL,
-    ProductID INT NOT NULL,
-    Quantity DECIMAL(18,3) NOT NULL,
-    UnitPrice DECIMAL(18,2) NOT NULL,
-    CONSTRAINT FK_SaleDetails_Invoices FOREIGN KEY (SaleInvoiceID) REFERENCES SaleInvoices(SaleInvoiceID),
-    CONSTRAINT FK_SaleDetails_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT CHK_SaleDetails_Qty CHECK (Quantity > 0),
-    CONSTRAINT CHK_SaleDetails_Price CHECK (UnitPrice >= 0)
-);
-
-CREATE TABLE BranchTransfers
+	[SKU] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[PurchaseDetails]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[PurchaseDetails](
+	[DetailID] [int] IDENTITY(1,1) NOT NULL,
+	[PurchaseInvoiceID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[Quantity] [decimal](18, 3) NOT NULL,
+	[UnitCost] [decimal](18, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    TransferID INT IDENTITY(1,1) PRIMARY KEY,
-    SourceBranchID INT NOT NULL,
-    TargetBranchID INT NOT NULL,
-    RequestedByUserID INT NOT NULL,
-    RequestDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    ApprovedByUserID INT NULL,
-    ApprovedDate DATETIME NULL,
-    ExecutedByUserID INT NULL,
-    ExecutedDate DATETIME NULL,
-    Status TINYINT NOT NULL DEFAULT 1
-        CONSTRAINT CHK_BranchTransfers_Status CHECK (Status BETWEEN 1 AND 5),
-    CONSTRAINT FK_BranchTransfers_SourceBranch FOREIGN KEY (SourceBranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_BranchTransfers_TargetBranch FOREIGN KEY (TargetBranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_BranchTransfers_RequestedBy FOREIGN KEY (RequestedByUserID) REFERENCES Users(UserID),
-    CONSTRAINT FK_BranchTransfers_ApprovedBy FOREIGN KEY (ApprovedByUserID) REFERENCES Users(UserID),
-    CONSTRAINT FK_BranchTransfers_ExecutedBy FOREIGN KEY (ExecutedByUserID) REFERENCES Users(UserID),
-    CONSTRAINT CHK_BranchTransfers_DifferentBranches CHECK (SourceBranchID <> TargetBranchID)
-);
-
-CREATE TABLE TransferDetails
+	[DetailID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[PurchaseInvoices]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[PurchaseInvoices](
+	[PurchaseInvoiceID] [int] IDENTITY(1,1) NOT NULL,
+	[SupplierID] [int] NOT NULL,
+	[BranchID] [int] NOT NULL,
+	[CreatedByUserID] [int] NOT NULL,
+	[InvoiceDate] [datetime] NOT NULL,
+	[TotalAmount] [decimal](18, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    TransferDetailID INT IDENTITY(1,1) PRIMARY KEY,
-    TransferID INT NOT NULL,
-    ProductID INT NOT NULL,
-    Quantity DECIMAL(18,3) NOT NULL,
-    CONSTRAINT FK_TransferDetails_Transfers FOREIGN KEY (TransferID) REFERENCES BranchTransfers(TransferID),
-    CONSTRAINT FK_TransferDetails_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT CHK_TransferDetails_Qty CHECK (Quantity > 0)
-);
-
-CREATE TABLE InventoryTransactions
+	[PurchaseInvoiceID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Roles]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Roles](
+	[RoleID] [int] IDENTITY(1,1) NOT NULL,
+	[RoleName] [nvarchar](50) NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    TransactionID INT IDENTITY(1,1) PRIMARY KEY,
-    BranchID INT NOT NULL,
-    ProductID INT NOT NULL,
-    UserID INT NOT NULL,
-    TransactionType TINYINT NOT NULL
-        CONSTRAINT CHK_InventoryTransactions_Type CHECK (TransactionType BETWEEN 1 AND 7),
-    QuantityChange DECIMAL(18,3) NOT NULL,
-    ReferenceID INT NULL,
-    TransactionDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT FK_InventoryTransactions_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_InventoryTransactions_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT FK_InventoryTransactions_Users FOREIGN KEY (UserID) REFERENCES Users(UserID)
-);
-CREATE TABLE SaleReturns
+	[RoleID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
 (
-    ReturnID INT IDENTITY(1,1) PRIMARY KEY,
-    SaleInvoiceID INT NOT NULL,
-    BranchID INT NOT NULL,
-    CreatedByUserID INT NOT NULL,
-    ReturnDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    TotalAmount DECIMAL(18,2) NOT NULL DEFAULT 0,
-    Reason NVARCHAR(250) NULL,
-    CONSTRAINT FK_SaleReturns_SaleInvoices FOREIGN KEY (SaleInvoiceID) REFERENCES SaleInvoices(SaleInvoiceID),
-    CONSTRAINT FK_SaleReturns_Branches FOREIGN KEY (BranchID) REFERENCES Branches(BranchID),
-    CONSTRAINT FK_SaleReturns_Users FOREIGN KEY (CreatedByUserID) REFERENCES Users(UserID),
-    CONSTRAINT CHK_SaleReturns_Total CHECK (TotalAmount >= 0)
-);
-
-CREATE TABLE SaleReturnDetails
+	[RoleName] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[SaleDetails]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[SaleDetails](
+	[SaleDetailID] [int] IDENTITY(1,1) NOT NULL,
+	[SaleInvoiceID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[Quantity] [decimal](18, 3) NOT NULL,
+	[UnitPrice] [decimal](18, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    ReturnDetailID INT IDENTITY(1,1) PRIMARY KEY,
-    ReturnID INT NOT NULL,
-    ProductID INT NOT NULL,
-    Quantity DECIMAL(18,3) NOT NULL,
-    UnitPrice DECIMAL(18,2) NOT NULL,
-    CONSTRAINT FK_SaleReturnDetails_Returns FOREIGN KEY (ReturnID) REFERENCES SaleReturns(ReturnID),
-    CONSTRAINT FK_SaleReturnDetails_Products FOREIGN KEY (ProductID) REFERENCES Products(ProductID),
-    CONSTRAINT CHK_SaleReturnDetails_Qty CHECK (Quantity > 0),
-    CONSTRAINT CHK_SaleReturnDetails_Price CHECK (UnitPrice >= 0)
-);
-
-CREATE TABLE AuditLog
+	[SaleDetailID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ_SaleDetails_Invoice_Product] UNIQUE NONCLUSTERED 
 (
-    AuditID INT IDENTITY(1,1) PRIMARY KEY,
-    UserID INT NOT NULL,
-    Action NVARCHAR(50) NOT NULL,
-    TableName NVARCHAR(100) NOT NULL,
-    RecordID INT NULL,
-    OldValues NVARCHAR(MAX) NULL,
-    NewValues NVARCHAR(MAX) NULL,
-    ActionDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT FK_AuditLog_Users FOREIGN KEY (UserID) REFERENCES Users(UserID)
-);
-
-CREATE TABLE ErrorLog
+	[SaleInvoiceID] ASC,
+	[ProductID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[SaleInvoices]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[SaleInvoices](
+	[SaleInvoiceID] [int] IDENTITY(1,1) NOT NULL,
+	[BranchID] [int] NOT NULL,
+	[CreatedByUserID] [int] NOT NULL,
+	[InvoiceDate] [datetime] NOT NULL,
+	[TotalAmount] [decimal](18, 2) NOT NULL,
+	[Status] [tinyint] NOT NULL,
+PRIMARY KEY CLUSTERED 
 (
-    ErrorID INT IDENTITY(1,1) PRIMARY KEY,
-    ErrorNumber INT NULL,
-    ErrorMessage NVARCHAR(4000) NULL,
-    ProcedureName NVARCHAR(128) NULL,
-    ErrorLine INT NULL,
-    UserID INT NULL,
-    ErrorDate DATETIME NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT FK_ErrorLog_Users FOREIGN KEY (UserID) REFERENCES Users(UserID)
-);
-
-SET IDENTITY_INSERT Roles ON;
-INSERT INTO Roles (RoleID, RoleName) VALUES
-(1, 'GeneralManager'),
-(2, 'BranchManager'),
-(3, 'WarehouseClerk'),
-(4, 'SalesStaff');
-SET IDENTITY_INSERT Roles OFF;
-
-INSERT INTO Categories (CategoryName) VALUES
-('Food'),
-('Beverages'),
-('CleaningSupplies'),
-('HouseholdItems');
-
-
-CREATE INDEX IX_SaleInvoices_Branch_Date
-ON SaleInvoices (BranchID, InvoiceDate);
-
-CREATE INDEX IX_PurchaseInvoices_Branch_Date
-ON PurchaseInvoices (BranchID, InvoiceDate);
-
-CREATE INDEX IX_InventoryTransactions_Branch_Product_Date
-ON InventoryTransactions (BranchID, ProductID, TransactionDate);
-CREATE INDEX IX_SaleReturns_Invoice
-ON SaleReturns (SaleInvoiceID);
+	[SaleInvoiceID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[SaleReturnDetails]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[SaleReturnDetails](
+	[ReturnDetailID] [int] IDENTITY(1,1) NOT NULL,
+	[ReturnID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[Quantity] [decimal](18, 3) NOT NULL,
+	[UnitPrice] [decimal](18, 2) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[ReturnDetailID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[SaleReturns]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[SaleReturns](
+	[ReturnID] [int] IDENTITY(1,1) NOT NULL,
+	[SaleInvoiceID] [int] NOT NULL,
+	[BranchID] [int] NOT NULL,
+	[CreatedByUserID] [int] NOT NULL,
+	[ReturnDate] [datetime] NOT NULL,
+	[TotalAmount] [decimal](18, 2) NOT NULL,
+	[Reason] [nvarchar](250) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[ReturnID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[StockAdjustments]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[StockAdjustments](
+	[AdjustmentID] [int] IDENTITY(1,1) NOT NULL,
+	[BranchID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[UserID] [int] NOT NULL,
+	[AdjustmentType] [tinyint] NOT NULL,
+	[QuantityChange] [decimal](18, 3) NOT NULL,
+	[Reason] [nvarchar](250) NULL,
+	[AdjustmentDate] [datetime] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[AdjustmentID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Suppliers]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Suppliers](
+	[SupplierID] [int] IDENTITY(1,1) NOT NULL,
+	[SupplierName] [nvarchar](100) NOT NULL,
+	[Phone] [nvarchar](25) NOT NULL,
+	[IsActive] [bit] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[SupplierID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[TransferDetails]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[TransferDetails](
+	[TransferDetailID] [int] IDENTITY(1,1) NOT NULL,
+	[TransferID] [int] NOT NULL,
+	[ProductID] [int] NOT NULL,
+	[Quantity] [decimal](18, 3) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[TransferDetailID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Users]    Script Date: 30/12/2026 04:44:29 م ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Users](
+	[UserID] [int] IDENTITY(1,1) NOT NULL,
+	[FirstName] [nvarchar](30) NOT NULL,
+	[LastName] [nvarchar](30) NOT NULL,
+	[Email] [nvarchar](100) NOT NULL,
+	[PasswordHash] [nvarchar](256) NOT NULL,
+	[RoleID] [int] NOT NULL,
+	[BranchID] [int] NULL,
+	[IsActive] [bit] NOT NULL,
+	[CreatedAt] [datetime] NOT NULL,
+	[MustChangePassword] [bit] NOT NULL,
+ CONSTRAINT [PK__Users__1788CCACAFAD7CD0] PRIMARY KEY CLUSTERED 
+(
+	[UserID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
+ CONSTRAINT [UQ__Users__A9D105343FD4B484] UNIQUE NONCLUSTERED 
+(
+	[Email] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[AuditLog] ADD  DEFAULT (sysdatetime()) FOR [ActionDate]
+GO
+ALTER TABLE [dbo].[Branches] ADD  DEFAULT ((1)) FOR [IsActive]
+GO
+ALTER TABLE [dbo].[BranchInventory] ADD  DEFAULT ((0)) FOR [Quantity]
+GO
+ALTER TABLE [dbo].[BranchInventory] ADD  DEFAULT ((0)) FOR [ReorderLimit]
+GO
+ALTER TABLE [dbo].[BranchTransfers] ADD  DEFAULT (sysdatetime()) FOR [RequestDate]
+GO
+ALTER TABLE [dbo].[BranchTransfers] ADD  DEFAULT ((1)) FOR [Status]
+GO
+ALTER TABLE [dbo].[ErrorLog] ADD  DEFAULT (sysdatetime()) FOR [ErrorDate]
+GO
+ALTER TABLE [dbo].[InventoryTransactions] ADD  DEFAULT (sysdatetime()) FOR [TransactionDate]
+GO
+ALTER TABLE [dbo].[Products] ADD  DEFAULT ((0)) FOR [Price]
+GO
+ALTER TABLE [dbo].[Products] ADD  DEFAULT ((1)) FOR [IsActive]
+GO
+ALTER TABLE [dbo].[PurchaseInvoices] ADD  DEFAULT (sysdatetime()) FOR [InvoiceDate]
+GO
+ALTER TABLE [dbo].[PurchaseInvoices] ADD  DEFAULT ((0)) FOR [TotalAmount]
+GO
+ALTER TABLE [dbo].[SaleInvoices] ADD  DEFAULT (sysdatetime()) FOR [InvoiceDate]
+GO
+ALTER TABLE [dbo].[SaleInvoices] ADD  DEFAULT ((0)) FOR [TotalAmount]
+GO
+ALTER TABLE [dbo].[SaleInvoices] ADD  DEFAULT ((1)) FOR [Status]
+GO
+ALTER TABLE [dbo].[SaleReturns] ADD  DEFAULT (sysdatetime()) FOR [ReturnDate]
+GO
+ALTER TABLE [dbo].[SaleReturns] ADD  DEFAULT ((0)) FOR [TotalAmount]
+GO
+ALTER TABLE [dbo].[StockAdjustments] ADD  DEFAULT (sysdatetime()) FOR [AdjustmentDate]
+GO
+ALTER TABLE [dbo].[Suppliers] ADD  DEFAULT ((1)) FOR [IsActive]
+GO
+ALTER TABLE [dbo].[Users] ADD  CONSTRAINT [DF__Users__IsActive__3F466844]  DEFAULT ((1)) FOR [IsActive]
+GO
+ALTER TABLE [dbo].[Users] ADD  CONSTRAINT [DF__Users__CreatedAt__403A8C7D]  DEFAULT (sysdatetime()) FOR [CreatedAt]
+GO
+ALTER TABLE [dbo].[Users] ADD  CONSTRAINT [DF__Users__MustChang__412EB0B6]  DEFAULT ((0)) FOR [MustChangePassword]
+GO
+ALTER TABLE [dbo].[AuditLog]  WITH CHECK ADD  CONSTRAINT [FK_AuditLog_Users] FOREIGN KEY([UserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[AuditLog] CHECK CONSTRAINT [FK_AuditLog_Users]
+GO
+ALTER TABLE [dbo].[BranchInventory]  WITH CHECK ADD  CONSTRAINT [FK_BranchInventory_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[BranchInventory] CHECK CONSTRAINT [FK_BranchInventory_Branches]
+GO
+ALTER TABLE [dbo].[BranchInventory]  WITH CHECK ADD  CONSTRAINT [FK_BranchInventory_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[BranchInventory] CHECK CONSTRAINT [FK_BranchInventory_Products]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [FK_BranchTransfers_ApprovedBy] FOREIGN KEY([ApprovedByUserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [FK_BranchTransfers_ApprovedBy]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [FK_BranchTransfers_ExecutedBy] FOREIGN KEY([ExecutedByUserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [FK_BranchTransfers_ExecutedBy]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [FK_BranchTransfers_RequestedBy] FOREIGN KEY([RequestedByUserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [FK_BranchTransfers_RequestedBy]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [FK_BranchTransfers_SourceBranch] FOREIGN KEY([SourceBranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [FK_BranchTransfers_SourceBranch]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [FK_BranchTransfers_TargetBranch] FOREIGN KEY([TargetBranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [FK_BranchTransfers_TargetBranch]
+GO
+ALTER TABLE [dbo].[ErrorLog]  WITH CHECK ADD  CONSTRAINT [FK_ErrorLog_Users] FOREIGN KEY([UserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[ErrorLog] CHECK CONSTRAINT [FK_ErrorLog_Users]
+GO
+ALTER TABLE [dbo].[InventoryTransactions]  WITH CHECK ADD  CONSTRAINT [FK_InventoryTransactions_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[InventoryTransactions] CHECK CONSTRAINT [FK_InventoryTransactions_Branches]
+GO
+ALTER TABLE [dbo].[InventoryTransactions]  WITH CHECK ADD  CONSTRAINT [FK_InventoryTransactions_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[InventoryTransactions] CHECK CONSTRAINT [FK_InventoryTransactions_Products]
+GO
+ALTER TABLE [dbo].[InventoryTransactions]  WITH CHECK ADD  CONSTRAINT [FK_InventoryTransactions_Users] FOREIGN KEY([UserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[InventoryTransactions] CHECK CONSTRAINT [FK_InventoryTransactions_Users]
+GO
+ALTER TABLE [dbo].[Products]  WITH CHECK ADD  CONSTRAINT [FK_Products_Categories] FOREIGN KEY([CategoryID])
+REFERENCES [dbo].[Categories] ([CategoryID])
+GO
+ALTER TABLE [dbo].[Products] CHECK CONSTRAINT [FK_Products_Categories]
+GO
+ALTER TABLE [dbo].[Products]  WITH CHECK ADD  CONSTRAINT [FK_Products_Suppliers] FOREIGN KEY([SupplierID])
+REFERENCES [dbo].[Suppliers] ([SupplierID])
+GO
+ALTER TABLE [dbo].[Products] CHECK CONSTRAINT [FK_Products_Suppliers]
+GO
+ALTER TABLE [dbo].[PurchaseDetails]  WITH CHECK ADD  CONSTRAINT [FK_PurchaseDetails_Invoices] FOREIGN KEY([PurchaseInvoiceID])
+REFERENCES [dbo].[PurchaseInvoices] ([PurchaseInvoiceID])
+GO
+ALTER TABLE [dbo].[PurchaseDetails] CHECK CONSTRAINT [FK_PurchaseDetails_Invoices]
+GO
+ALTER TABLE [dbo].[PurchaseDetails]  WITH CHECK ADD  CONSTRAINT [FK_PurchaseDetails_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[PurchaseDetails] CHECK CONSTRAINT [FK_PurchaseDetails_Products]
+GO
+ALTER TABLE [dbo].[PurchaseInvoices]  WITH CHECK ADD  CONSTRAINT [FK_PurchaseInvoices_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[PurchaseInvoices] CHECK CONSTRAINT [FK_PurchaseInvoices_Branches]
+GO
+ALTER TABLE [dbo].[PurchaseInvoices]  WITH CHECK ADD  CONSTRAINT [FK_PurchaseInvoices_Suppliers] FOREIGN KEY([SupplierID])
+REFERENCES [dbo].[Suppliers] ([SupplierID])
+GO
+ALTER TABLE [dbo].[PurchaseInvoices] CHECK CONSTRAINT [FK_PurchaseInvoices_Suppliers]
+GO
+ALTER TABLE [dbo].[PurchaseInvoices]  WITH CHECK ADD  CONSTRAINT [FK_PurchaseInvoices_Users] FOREIGN KEY([CreatedByUserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[PurchaseInvoices] CHECK CONSTRAINT [FK_PurchaseInvoices_Users]
+GO
+ALTER TABLE [dbo].[SaleDetails]  WITH CHECK ADD  CONSTRAINT [FK_SaleDetails_Invoices] FOREIGN KEY([SaleInvoiceID])
+REFERENCES [dbo].[SaleInvoices] ([SaleInvoiceID])
+GO
+ALTER TABLE [dbo].[SaleDetails] CHECK CONSTRAINT [FK_SaleDetails_Invoices]
+GO
+ALTER TABLE [dbo].[SaleDetails]  WITH CHECK ADD  CONSTRAINT [FK_SaleDetails_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[SaleDetails] CHECK CONSTRAINT [FK_SaleDetails_Products]
+GO
+ALTER TABLE [dbo].[SaleInvoices]  WITH CHECK ADD  CONSTRAINT [FK_SaleInvoices_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[SaleInvoices] CHECK CONSTRAINT [FK_SaleInvoices_Branches]
+GO
+ALTER TABLE [dbo].[SaleInvoices]  WITH CHECK ADD  CONSTRAINT [FK_SaleInvoices_Users] FOREIGN KEY([CreatedByUserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[SaleInvoices] CHECK CONSTRAINT [FK_SaleInvoices_Users]
+GO
+ALTER TABLE [dbo].[SaleReturnDetails]  WITH CHECK ADD  CONSTRAINT [FK_SaleReturnDetails_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[SaleReturnDetails] CHECK CONSTRAINT [FK_SaleReturnDetails_Products]
+GO
+ALTER TABLE [dbo].[SaleReturnDetails]  WITH CHECK ADD  CONSTRAINT [FK_SaleReturnDetails_Returns] FOREIGN KEY([ReturnID])
+REFERENCES [dbo].[SaleReturns] ([ReturnID])
+GO
+ALTER TABLE [dbo].[SaleReturnDetails] CHECK CONSTRAINT [FK_SaleReturnDetails_Returns]
+GO
+ALTER TABLE [dbo].[SaleReturns]  WITH CHECK ADD  CONSTRAINT [FK_SaleReturns_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[SaleReturns] CHECK CONSTRAINT [FK_SaleReturns_Branches]
+GO
+ALTER TABLE [dbo].[SaleReturns]  WITH CHECK ADD  CONSTRAINT [FK_SaleReturns_SaleInvoices] FOREIGN KEY([SaleInvoiceID])
+REFERENCES [dbo].[SaleInvoices] ([SaleInvoiceID])
+GO
+ALTER TABLE [dbo].[SaleReturns] CHECK CONSTRAINT [FK_SaleReturns_SaleInvoices]
+GO
+ALTER TABLE [dbo].[SaleReturns]  WITH CHECK ADD  CONSTRAINT [FK_SaleReturns_Users] FOREIGN KEY([CreatedByUserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[SaleReturns] CHECK CONSTRAINT [FK_SaleReturns_Users]
+GO
+ALTER TABLE [dbo].[StockAdjustments]  WITH CHECK ADD  CONSTRAINT [FK_StockAdjustments_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[StockAdjustments] CHECK CONSTRAINT [FK_StockAdjustments_Branches]
+GO
+ALTER TABLE [dbo].[StockAdjustments]  WITH CHECK ADD  CONSTRAINT [FK_StockAdjustments_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[StockAdjustments] CHECK CONSTRAINT [FK_StockAdjustments_Products]
+GO
+ALTER TABLE [dbo].[StockAdjustments]  WITH CHECK ADD  CONSTRAINT [FK_StockAdjustments_Users] FOREIGN KEY([UserID])
+REFERENCES [dbo].[Users] ([UserID])
+GO
+ALTER TABLE [dbo].[StockAdjustments] CHECK CONSTRAINT [FK_StockAdjustments_Users]
+GO
+ALTER TABLE [dbo].[TransferDetails]  WITH CHECK ADD  CONSTRAINT [FK_TransferDetails_Products] FOREIGN KEY([ProductID])
+REFERENCES [dbo].[Products] ([ProductID])
+GO
+ALTER TABLE [dbo].[TransferDetails] CHECK CONSTRAINT [FK_TransferDetails_Products]
+GO
+ALTER TABLE [dbo].[TransferDetails]  WITH CHECK ADD  CONSTRAINT [FK_TransferDetails_Transfers] FOREIGN KEY([TransferID])
+REFERENCES [dbo].[BranchTransfers] ([TransferID])
+GO
+ALTER TABLE [dbo].[TransferDetails] CHECK CONSTRAINT [FK_TransferDetails_Transfers]
+GO
+ALTER TABLE [dbo].[Users]  WITH CHECK ADD  CONSTRAINT [FK_Users_Branches] FOREIGN KEY([BranchID])
+REFERENCES [dbo].[Branches] ([BranchID])
+GO
+ALTER TABLE [dbo].[Users] CHECK CONSTRAINT [FK_Users_Branches]
+GO
+ALTER TABLE [dbo].[Users]  WITH CHECK ADD  CONSTRAINT [FK_Users_Roles] FOREIGN KEY([RoleID])
+REFERENCES [dbo].[Roles] ([RoleID])
+GO
+ALTER TABLE [dbo].[Users] CHECK CONSTRAINT [FK_Users_Roles]
+GO
+ALTER TABLE [dbo].[BranchInventory]  WITH CHECK ADD  CONSTRAINT [CHK_BranchInventory_Quantity] CHECK  (([Quantity]>=(0)))
+GO
+ALTER TABLE [dbo].[BranchInventory] CHECK CONSTRAINT [CHK_BranchInventory_Quantity]
+GO
+ALTER TABLE [dbo].[BranchInventory]  WITH CHECK ADD  CONSTRAINT [CHK_BranchInventory_ReorderLimit] CHECK  (([ReorderLimit]>=(0)))
+GO
+ALTER TABLE [dbo].[BranchInventory] CHECK CONSTRAINT [CHK_BranchInventory_ReorderLimit]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [CHK_BranchTransfers_DifferentBranches] CHECK  (([SourceBranchID]<>[TargetBranchID]))
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [CHK_BranchTransfers_DifferentBranches]
+GO
+ALTER TABLE [dbo].[BranchTransfers]  WITH CHECK ADD  CONSTRAINT [CHK_BranchTransfers_Status] CHECK  (([Status]>=(1) AND [Status]<=(5)))
+GO
+ALTER TABLE [dbo].[BranchTransfers] CHECK CONSTRAINT [CHK_BranchTransfers_Status]
+GO
+ALTER TABLE [dbo].[InventoryTransactions]  WITH CHECK ADD  CONSTRAINT [CHK_InventoryTransactions_Type] CHECK  (([TransactionType]>=(1) AND [TransactionType]<=(7)))
+GO
+ALTER TABLE [dbo].[InventoryTransactions] CHECK CONSTRAINT [CHK_InventoryTransactions_Type]
+GO
+ALTER TABLE [dbo].[Products]  WITH CHECK ADD  CONSTRAINT [CHK_Products_Dates] CHECK  (([ExpiryDate] IS NULL OR [ProductionDate] IS NULL OR [ExpiryDate]>=[ProductionDate]))
+GO
+ALTER TABLE [dbo].[Products] CHECK CONSTRAINT [CHK_Products_Dates]
+GO
+ALTER TABLE [dbo].[Products]  WITH CHECK ADD  CONSTRAINT [CHK_Products_Price] CHECK  (([Price]>=(0)))
+GO
+ALTER TABLE [dbo].[Products] CHECK CONSTRAINT [CHK_Products_Price]
+GO
+ALTER TABLE [dbo].[PurchaseDetails]  WITH CHECK ADD  CONSTRAINT [CHK_PurchaseDetails_Cost] CHECK  (([UnitCost]>=(0)))
+GO
+ALTER TABLE [dbo].[PurchaseDetails] CHECK CONSTRAINT [CHK_PurchaseDetails_Cost]
+GO
+ALTER TABLE [dbo].[PurchaseDetails]  WITH CHECK ADD  CONSTRAINT [CHK_PurchaseDetails_Qty] CHECK  (([Quantity]>(0)))
+GO
+ALTER TABLE [dbo].[PurchaseDetails] CHECK CONSTRAINT [CHK_PurchaseDetails_Qty]
+GO
+ALTER TABLE [dbo].[PurchaseInvoices]  WITH CHECK ADD  CONSTRAINT [CHK_PurchaseInvoices_Total] CHECK  (([TotalAmount]>=(0)))
+GO
+ALTER TABLE [dbo].[PurchaseInvoices] CHECK CONSTRAINT [CHK_PurchaseInvoices_Total]
+GO
+ALTER TABLE [dbo].[SaleDetails]  WITH CHECK ADD  CONSTRAINT [CHK_SaleDetails_Price] CHECK  (([UnitPrice]>=(0)))
+GO
+ALTER TABLE [dbo].[SaleDetails] CHECK CONSTRAINT [CHK_SaleDetails_Price]
+GO
+ALTER TABLE [dbo].[SaleDetails]  WITH CHECK ADD  CONSTRAINT [CHK_SaleDetails_Qty] CHECK  (([Quantity]>(0)))
+GO
+ALTER TABLE [dbo].[SaleDetails] CHECK CONSTRAINT [CHK_SaleDetails_Qty]
+GO
+ALTER TABLE [dbo].[SaleInvoices]  WITH CHECK ADD  CONSTRAINT [CHK_SaleInvoices_Status] CHECK  (([Status]>=(1) AND [Status]<=(3)))
+GO
+ALTER TABLE [dbo].[SaleInvoices] CHECK CONSTRAINT [CHK_SaleInvoices_Status]
+GO
+ALTER TABLE [dbo].[SaleInvoices]  WITH CHECK ADD  CONSTRAINT [CHK_SaleInvoices_Total] CHECK  (([TotalAmount]>=(0)))
+GO
+ALTER TABLE [dbo].[SaleInvoices] CHECK CONSTRAINT [CHK_SaleInvoices_Total]
+GO
+ALTER TABLE [dbo].[SaleReturnDetails]  WITH CHECK ADD  CONSTRAINT [CHK_SaleReturnDetails_Price] CHECK  (([UnitPrice]>=(0)))
+GO
+ALTER TABLE [dbo].[SaleReturnDetails] CHECK CONSTRAINT [CHK_SaleReturnDetails_Price]
+GO
+ALTER TABLE [dbo].[SaleReturnDetails]  WITH CHECK ADD  CONSTRAINT [CHK_SaleReturnDetails_Qty] CHECK  (([Quantity]>(0)))
+GO
+ALTER TABLE [dbo].[SaleReturnDetails] CHECK CONSTRAINT [CHK_SaleReturnDetails_Qty]
+GO
+ALTER TABLE [dbo].[SaleReturns]  WITH CHECK ADD  CONSTRAINT [CHK_SaleReturns_Total] CHECK  (([TotalAmount]>=(0)))
+GO
+ALTER TABLE [dbo].[SaleReturns] CHECK CONSTRAINT [CHK_SaleReturns_Total]
+GO
+ALTER TABLE [dbo].[StockAdjustments]  WITH CHECK ADD  CONSTRAINT [CHK_StockAdjustments_Change] CHECK  (([QuantityChange]<>(0)))
+GO
+ALTER TABLE [dbo].[StockAdjustments] CHECK CONSTRAINT [CHK_StockAdjustments_Change]
+GO
+ALTER TABLE [dbo].[StockAdjustments]  WITH CHECK ADD  CONSTRAINT [CHK_StockAdjustments_Type] CHECK  (([AdjustmentType]>=(1) AND [AdjustmentType]<=(2)))
+GO
+ALTER TABLE [dbo].[StockAdjustments] CHECK CONSTRAINT [CHK_StockAdjustments_Type]
+GO
+ALTER TABLE [dbo].[TransferDetails]  WITH CHECK ADD  CONSTRAINT [CHK_TransferDetails_Qty] CHECK  (([Quantity]>(0)))
+GO
+ALTER TABLE [dbo].[TransferDetails] CHECK CONSTRAINT [CHK_TransferDetails_Qty]
+GO
